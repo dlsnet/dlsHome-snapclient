@@ -209,27 +209,14 @@ void improv_wifi_scan(unsigned char *scanResponse, int bufLen,
   uint16_t number = 16;
   wifi_ap_record_t ap_info[16];
 
-  memset(ap_info, 0, sizeof(ap_info));
-
-  if (esp_wifi_scan_start(NULL, true) == ESP_ERR_WIFI_STATE) {
-    wifi_ap_record_t ap_info_tmp;
-
-    do {
-      esp_wifi_disconnect();
-      vTaskDelay(pdMS_TO_TICKS(500));
-    } while (esp_wifi_sta_get_ap_info(&ap_info_tmp) !=
-             ESP_ERR_WIFI_NOT_CONNECT);
-
-    esp_wifi_scan_start(NULL, true);
-  }
-  //  ESP_LOGI(TAG, "Max AP number ap_info can hold = %u", number);
-  ESP_ERROR_CHECK(esp_wifi_scan_get_ap_records(&number, ap_info));
-  ESP_ERROR_CHECK(esp_wifi_scan_get_ap_num(count));
-  //  ESP_LOGI(TAG, "Total APs scanned = %u, actual AP number ap_info holds =
-  //  %u",
-  //           *count, number);
-
   scanResponse[0] = 0;
+  *count = 0;
+  if (esp_wifi_scan_start(NULL, true) != ESP_OK) return;
+  if (esp_wifi_scan_get_ap_records(&number, ap_info) != ESP_OK) {
+    esp_wifi_clear_ap_list();
+    return;
+  }
+
   for (int i = 0; i < number; i++) {
     char rssiStr[8] = {
         0,
@@ -257,6 +244,7 @@ void improv_wifi_scan(unsigned char *scanResponse, int bufLen,
       strcat((char *)scanResponse, (char *)"\n");
 
       bufLen -= neededLen;
+      ++*count;
     }
   }
 
@@ -267,9 +255,9 @@ bool improv_wifi_is_connected(void);
 
 bool improv_wifi_connect(const char *ssid, size_t ssid_length,
                          const char *password, size_t password_length) {
-  uint8_t count = 0;
   esp_err_t err;
   wifi_config_t previous_config, wifi_config;
+  int64_t deadline_us;
 
   if (esp_wifi_get_config(WIFI_IF_STA, &previous_config) != ESP_OK)
     return false;
@@ -278,18 +266,21 @@ bool improv_wifi_connect(const char *ssid, size_t ssid_length,
                                password_length))
     return false;
 
+  // Try other matching access points if the first association fails.
+  wifi_config.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+  wifi_config.sta.failure_retry_cnt = 2;
+
   if (wifi_provisioning_begin() != ESP_OK) return false;
 
   if (esp_wifi_set_config(WIFI_IF_STA, &wifi_config) != ESP_OK) goto failed;
 
   if (esp_wifi_start() != ESP_OK) goto failed;
   if (esp_wifi_connect() != ESP_OK) goto failed;
+  // Allow time for association retries and IPv4 DHCP.
+  deadline_us = esp_timer_get_time() + 20 * 1000 * 1000;
   while (!improv_wifi_is_connected()) {
+    if (esp_timer_get_time() >= deadline_us) goto failed;
     vTaskDelay(pdMS_TO_TICKS(500));
-    if (count > 20) {
-      goto failed;
-    }
-    count++;
   }
 
   wifi_provisioning_end();

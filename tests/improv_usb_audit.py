@@ -57,7 +57,8 @@ code = r'''
 }
 static ImprovWiFi improv;
 static usb_admin_parser_t admin_parser;
-static int64_t esp_timer_get_time(void) { return 0; }
+static int64_t clock_us;
+static int64_t esp_timer_get_time(void) { return clock_us; }
 static int admin_frames;
 static void admin_frame_received(const uint8_t *payload, size_t length, void *) {
     assert(length == 1 && payload[0] == 1);
@@ -140,8 +141,9 @@ static int esp_netif_get_ip_info(int *, esp_netif_ip_info_t *info) {
     info->ip.addr = current_ip;
     return ESP_OK;
 }
-static void vTaskDelay(int) {
-    assert(++delays < 30 && "connection wait must be bounded");
+static void vTaskDelay(int ticks_ms) {
+    clock_us += (int64_t)ticks_ms * 1000;
+    assert(++delays <= 40 && "connection wait must be bounded");
     if (dhcp_after > 0 && delays == dhcp_after) current_ip = 0x1701a8c0;
 }
 static void capture(const unsigned char *bytes, int length) {
@@ -325,23 +327,28 @@ int main() {
     onboarding.setCustomisConnected(improv_wifi_is_connected);
     onboarding.setCustomGetLocalIpCallback(improv_wifi_get_local_ip);
     auto settings = frame("ssid");
-    for (int next_ip_delay : {0, 2}) {
+    for (int next_ip_delay : {0, 2, 28}) {
         memset(&saved_config, 0, sizeof(saved_config));
         memcpy(saved_config.sta.ssid, "dlsHome", 7);
+        saved_config.sta.scan_method = WIFI_FAST_SCAN;
+        saved_config.sta.failure_retry_cnt = 1;
         ap_associated = next_ip_delay != 0;
         pending_old_connect = next_ip_delay == 0;
         wifi_started = true;
         current_ip = 0;
         delays = disconnects = config_writes = stops = starts = rollback_connects = 0;
+        clock_us = 0;
         backoff_scheduled = deferred_disconnect = false;
         fail_rollback_connect = next_ip_delay == 0;
         dhcp_after = next_ip_delay;
         state_frames.clear();
         onboarding.handleSerial(settings.data(), settings.size());
-        assert(delays > 0 && delays < 30);
+        assert(delays == (next_ip_delay ? next_ip_delay : 40));
         if (!next_ip_delay) {
             assert(stops == 2 && starts == 2 && config_writes == 2 && state_frames.size() == 3);
             assert(memcmp(saved_config.sta.ssid, "dlsHome", 7) == 0);
+            assert(saved_config.sta.scan_method == WIFI_FAST_SCAN &&
+                   saved_config.sta.failure_retry_cnt == 1);
             assert(!ap_associated && !pending_old_connect && !provisioning);
             assert(rollback_connects == 1 && backoff_scheduled && !deferred_disconnect);
             assert(state_frames[1][9] == ImprovTypes::STATE_STOPPED);
@@ -349,6 +356,8 @@ int main() {
         }
         assert(stops == 1 && starts == 1 && config_writes == 1 && state_frames.size() == 4);
         assert(memcmp(saved_config.sta.ssid, "ssid", 4) == 0);
+        assert(saved_config.sta.scan_method == WIFI_ALL_CHANNEL_SCAN &&
+               saved_config.sta.failure_retry_cnt == 2);
         assert(!provisioning);
         assert(state_frames[2][9] == ImprovTypes::STATE_PROVISIONED);
         expect_device_url(state_frames[3]);
