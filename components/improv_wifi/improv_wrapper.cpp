@@ -33,6 +33,14 @@ extern "C" int improv_wifi_handle_serial(const uint8_t *data, size_t length) {
   return -1;
 }
 
+extern "C" void improv_wifi_reset_serial(void) {
+  if (c != NULL) c->resetSerial();
+}
+
+extern "C" bool improv_wifi_serial_busy(void) {
+  return c != NULL && c->serialBusy();
+}
+
 extern "C" void improv_wifi_set_device_info(uint8_t chipFamily,
                                             const char *firmwareName,
                                             const char *firmwareVersion,

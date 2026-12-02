@@ -1,8 +1,15 @@
 build
+build-wifi
+build-ethernet
+build-release-wifi/
+build-release-ethernet/
+build-release-*.lock/
 libopus
 managed_components
 sdkconfig
 sdkconfig.old
+sdkconfig.local.wifi
+legacy/sdkconfig.old
 
 # Created by https://www.toptal.com/developers/gitignore/api/c,c++,eclipse
 # Edit at https://www.toptal.com/developers/gitignore?templates=c,c++,eclipse
@@ -147,3 +154,9 @@ local.properties
 .sts4-cache/
 
 # End of https://www.toptal.com/developers/gitignore/api/c,c++,eclipse
+
+node_modules/
+__pycache__/
+.DS_Store
+*.swo
+*.orig

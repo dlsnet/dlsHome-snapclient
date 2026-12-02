@@ -1,9 +1,8 @@
-idf_component_register(SRCS "ui_http_server.c"
+idf_component_register(SRCS "ui_http_server.c" "management_identity.c" "management_auth.c" "management_update.c" "management_playback.c" "management_diagnostics.c" "management_rgb.c"
                        INCLUDE_DIRS "include"
-                       REQUIRES spiffs esp_http_server mbedtls dsp_processor vfs esp_wifi)
+                       EMBED_FILES "html/index.html"
+                       REQUIRES esp_https_server mbedtls nvs_flash bootloader_support spiffs device_management device_update esp_timer esp_app_format lightsnapcast led_manager
+                       PRIV_REQUIRES esp_wifi heap)
 
-# Create a SPIFFS image from the contents of the 'html' directory
-# that fits the partition named 'storage'. FLASH_IN_PROJECT indicates that
-# the generated image should be flashed when the entire project is flashed to
-# the target with 'idf.py -p PORT flash
+# Keep the existing flash bundle layout; the recovery page never mounts SPIFFS.
 spiffs_create_partition_image(storage html FLASH_IN_PROJECT)

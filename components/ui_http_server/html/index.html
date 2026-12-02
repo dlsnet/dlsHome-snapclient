@@ -1,113 +1,282 @@
-<!DOCTYPE HTML><html>
+<!doctype html>
+<html lang="en">
 <head>
-	<!-- define meta data -->
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<!-- define the style CSS of your page -->
-	<style>
-		html {font-family: Arial; display: inline-block; text-align: center;}
-		h1 {font-size: 2.9rem;}
-		h2 {font-size: 2.1rem;}
-		p {font-size: 1.9rem;}
-
-		.slider {
-				writing-mode: bt-lr; /* IE */
-				-webkit-appearance: slider-vertical; /* Chromium */
-				margin: 14px;
-				width: 15px;
-				height: 200px;
-				border-radius: 5px;
-				background: #39a6de;
-				outline: none;
-				-webkit-transition: .2s;
-				transition: opacity .2s;
-			}
-		.slider::-webkit-slider-thumb 	{
-							-webkit-appearance: none;
-							appearance: none;
-							width: 25px;
-							height: 25px;
-							border-radius: 12px;
-							background: #f74d4d;
-							cursor: pointer;
-						}
-		.slider::-moz-range-thumb 	{
-							width: 25px;
-							height: 25px;
-							border-radius: 12px;
-							background: #F74D4D;
-							cursor: pointer;
-						}
-	</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snapclient recovery</title>
+<style>
+body{font:1rem system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;line-height:1.5;color:#202934}
+h1{font-size:1.7rem}section{border-top:1px solid #c9cfd5;padding:1rem 0}input,button{font:inherit;padding:.5rem}button{margin:.25rem .25rem .25rem 0}
+label{display:block;margin:.7rem 0}progress{width:100%}code{overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
-	<!-- Displays the range of the slider from -6 to 6 in steps of 0.1 -->
-
-	<div class="headline_container">
-		<h1>DSP processor filter configuration</h1>
-	</div>
-
-	<div class="body_container" style="max-width: 500px; margin:0px auto; padding-bottom: 30px;">
-		<div class="range_container">
-			<div class="range_1_container" style="float:left; margin:10px">
-			    <div class="sliders_labels">
-			        <label for="BaseGainSlider">Base</label>
-			    </div>
-
-			    <div class="sliders_control">
-			        <input id="BaseGainSlider" type="range" orient="vertical" onchange="sendUpdateSlider()" oninput="updateSlider('baseSliderValue', this.value)" min="-6.00" max="6.00" value="0.00" step="0.01" class="slider">
-			    </div>
-
-			    <div class="slider_value" style="width: 100px;">
-			    	<span id="baseSliderValue">0.00</span> dB
-			    </div>
-			</div>
-
-			<div class="range_2_container" style="float:left; margin:10px">
-			    <div class="sliders_labels">
-			        <label for="MidGainSlider"">Mids</label>
-			    </div>
-
-			    <div class="sliders_control">
-			        <input id="MidGainSlider" type="range" orient="vertical" onchange="sendUpdateSlider()" oninput="updateSlider('midsSliderValue', this.value)" min="-6.00" max="6.00" value="0.00" step="0.01" class="slider">
-			    </div>
-
-			    <div class="slider_value" style="width: 100px;">
-			    	<span id="midsSliderValue">0.00</span> dB
-			    </div>
-			</div>
-
-			<div class="range_3_container" style="float:left; margin:10px">
-			    <div class="sliders_labels">
-			        <label for="heightsGainSlider">Heights</label>
-			    </div>
-
-			    <div class="sliders_control">
-			        <input id="heightsGainSlider" type="range" orient="vertical" onchange="sendUpdateSlider()" oninput="updateSlider('heightsSliderValue', this.value)" min="-6.00" max="6.00" value="0.00" step="0.01" class="slider">
-			    </div>
-
-			    <div class="slider_value" style="width: 100px;">
-			    	<span id="heightsSliderValue">0.00</span> dB
-			    </div>
-			</div>
-		</div>
-
-	<script>
-		function sendUpdateSlider() {
-			var gain_1 = document.getElementById('BaseGainSlider').value;
-			var gain_2 = document.getElementById('MidGainSlider').value;
-			var gain_3 = document.getElementById('heightsGainSlider').value;
-
-			console.log(gain_1 + ", " + gain_2 + ", " + gain_3);
-			console.log("/post?gain_1=" + gain_1 + "&gain_2= " + gain_2 + "&gain_3=" + gain_3	);
-			var httpRequest = new XMLHttpRequest();
-			httpRequest.open("POST", "/post?gain_1=" + gain_1 + "&gain_2= " + gain_2 + "&gain_3=" + gain_3, true);
-			httpRequest.send();
-		}
-
-		function updateSlider(id, val) {
-			var output = document.getElementById(id);
-			output.innerHTML = val;
-		}
-	</script>
+<h1>Snapclient recovery</h1>
+<p>Enroll an administrator over USB before signing in. Compare this device’s certificate fingerprint with the USB commissioning tool before accepting the browser’s certificate exception.</p>
+<section>
+<h2>Sign in</h2>
+<form id="login"><label>Password <input id="password" type="password" autocomplete="current-password" required></label><button>Sign in</button></form>
+</section>
+<section id="updates" hidden>
+<h2>Signed app update</h2>
+<p id="current">Loading current signed identity…</p>
+<p id="update-state">No update in progress.</p>
+<label for="image">Signed application image (.bin)</label>
+<input id="image" type="file" accept=".bin,application/octet-stream">
+<p id="candidate">Choose an image to inspect its unverified metadata.</p>
+<p>Installing can briefly interrupt playback and will reboot this device after verification.</p>
+<button id="confirm" type="button" hidden>Confirm this downgrade</button>
+<button id="upload" type="button" disabled>Upload and install</button>
+<label for="progress">Upload progress</label><progress id="progress" max="100" value="0">0%</progress>
+</section>
+<section id="feed-panel" hidden>
+<h2>HTTPS release feed</h2>
+<label for="feed-url">Feed metadata URL</label><input id="feed-url" type="url" maxlength="255" size="42" placeholder="https://example.com/feed.json">
+<button id="feed-save" type="button">Save URL</button>
+<button id="feed-clear" type="button">Clear URL</button>
+<button id="feed-check" type="button">Check feed</button>
+<button id="feed-install" type="button" disabled>Install checked release</button>
+<button id="feed-cancel" type="button">Cancel feed job</button>
+<p id="feed-result">No feed checked.</p>
+</section>
+<section id="playback-panel" hidden>
+<h2>Local playback</h2>
+<p id="playback-status">Loading playback status…</p>
+<form id="playback-form">
+<label><input id="playback-enabled" type="checkbox"> Playback enabled</label>
+<label for="playback-trim">Local volume trim <output id="playback-trim-value">100%</output></label>
+<input id="playback-trim" type="range" min="0" max="100" value="100">
+<button type="submit">Save playback controls</button>
+</form>
+<p id="playback-result" role="status" aria-live="polite"></p>
+</section>
+<section id="diagnostics-panel" hidden>
+<h2>Live diagnostics</h2>
+<pre id="diagnostics-status">Waiting for a sample…</pre>
+<h3>Recent events</h3>
+<pre id="diagnostics-events">No events yet.</pre>
+</section>
+<section id="rgb-panel" hidden>
+<h2>Status light</h2>
+<form id="rgb-form">
+<label><input id="rgb-off" type="checkbox"> Turn RGB light off</label>
+<label for="rgb-brightness">Brightness <output id="rgb-brightness-value">12%</output></label>
+<input id="rgb-brightness" type="range" min="0" max="100" value="12">
+<button type="submit">Save light settings</button>
+</form>
+<button id="rgb-identify" type="button">Identify this device for 10 seconds</button>
+<p id="rgb-result" role="status" aria-live="polite"></p>
+</section>
+<p id="result" role="status" aria-live="polite"></p>
+<script>
+const bootstrap = "__CSRF__";
+const login = document.getElementById('login');
+const updates = document.getElementById('updates');
+const feedPanel = document.getElementById('feed-panel');
+const playbackPanel = document.getElementById('playback-panel');
+const diagnosticsPanel = document.getElementById('diagnostics-panel');
+const rgbPanel = document.getElementById('rgb-panel');
+const playbackEnabled = document.getElementById('playback-enabled');
+const playbackTrim = document.getElementById('playback-trim');
+playbackTrim.addEventListener('input', () => document.getElementById('playback-trim-value').textContent = `${playbackTrim.value}%`);
+const rgbBrightness = document.getElementById('rgb-brightness');
+rgbBrightness.addEventListener('input', () => document.getElementById('rgb-brightness-value').textContent = `${rgbBrightness.value}%`);
+const image = document.getElementById('image');
+const result = document.getElementById('result');
+const confirmButton = document.getElementById('confirm');
+const uploadButton = document.getElementById('upload');
+let currentVersion = '', fileHash = '', candidateVersion = '', confirmed = false;
+let csrf = sessionStorage.getItem('csrf');
+async function loadFeedUrl() {
+  const response = await fetch('/api/update/feed', {credentials:'same-origin', cache:'no-store'});
+  if (response.ok) document.getElementById('feed-url').value = (await response.json()).url || '';
+}
+const sequence = text => /^s\d{10}-g[0-9a-f]{12}$/.test(text) ? text.slice(1, 11) : null;
+const ascii = bytes => new TextDecoder('ascii').decode(bytes).split('\0', 1)[0];
+let refreshTask;
+async function refreshOnce() {
+  if (!csrf) return;
+  const response = await fetch('/api/status', {credentials:'same-origin', cache:'no-store'});
+  if (!response.ok) { updates.hidden = true; playbackPanel.hidden = true; diagnosticsPanel.hidden = true; rgbPanel.hidden = true; result.textContent = 'Sign in to view device status.'; return; }
+  const data = await response.json();
+  currentVersion = data.version;
+  updates.hidden = false;
+  feedPanel.hidden = false;
+  document.getElementById('current').textContent = `Signed image: ${data.project}, ${data.version}, ${data.transport}.`;
+  const phases = ['Idle','Receiving image','Verifying signature and identity','Accepted; rebooting','Update failed','Checking feed','Downloading feed image'];
+  document.getElementById('update-state').textContent = `${phases[data.phase] || 'Unknown'}: ${data.received}/${data.total} bytes. Last error: ${data.error}; rollback result: ${data.rollback}.`;
+  document.getElementById('feed-result').textContent = data.feedChecked
+    ? `Unverified feed metadata: ${data.feedProject}, ${data.feedVersion}, ${data.feedLength} bytes. ${data.feedCompatible ? 'Compatible with this device. The signed image will be verified during install.' : 'Incompatible with this device.'}`
+    : 'No feed checked.';
+  document.getElementById('feed-install').disabled = !data.feedChecked || !data.feedCompatible || data.phase !== 0;
+  await refreshPlayback();
+  await refreshDiagnostics();
+  await refreshRgb();
+}
+function refresh() {
+  if (refreshTask) return refreshTask.catch(() => {}).then(refresh);
+  refreshTask = refreshOnce().finally(() => { refreshTask = null; });
+  return refreshTask;
+}
+async function refreshDiagnostics() {
+  const response = await fetch('/api/diagnostics', {credentials:'same-origin', cache:'no-store'});
+  if (!response.ok) { diagnosticsPanel.hidden = true; return; }
+  const data = await response.json();
+  diagnosticsPanel.hidden = false;
+  const h = data.health, p = data.player;
+  document.getElementById('diagnostics-status').textContent = [
+    `Boot ${data.bootId}; uptime ${data.uptimeMs} ms; samples: network ${data.healthAgeMs} ms ago, player ${data.playerAgeMs} ms ago`,
+    `Received ${h.rxBytes} bytes in ${h.chunks} chunks; reconnects ${h.reconnects}; sync write failures ${data.syncWriteFailures}; FLAC timestamp warnings ${h.flacTimestampWarnings}`,
+    `Last message ${h.lastMessageMs} ms; TCP ${h.lastTcpMs} ms; audio ${h.lastAudioMs} ms`,
+    `Decoded ${p.decodedFrames}; written ${p.writtenFrames}; transmitted ${p.transmittedFrames} frames`,
+    `Queue ${p.queueMs}/${p.queueHighMs} ms (current/high); buffer ${p.bufferMs} ms; drops ${p.queueDrops}`,
+    `Resyncs ${p.resyncs}; dropped frames ${p.resyncDroppedFrames}; reason ${p.resyncReason}; time error ${p.timeErrorUs} µs`,
+    `Queue pauses ${p.queuePauses}; DMA zeros ${p.dmaZeroScheduled}; underruns ${p.dmaUnderruns}`,
+    `Heap ${h.heap} bytes; largest block ${h.largest} bytes; tasks ${p.taskCount}`
+  ].join('\n');
+  document.getElementById('diagnostics-events').textContent =
+    `Sequence ${data.sequence}; overwritten ${data.overflow}\n` +
+    (data.events.map(e => `#${e.sequence} @${e.uptimeMs} ms: ${e.name} (${e.value})`).join('\n') || 'No events yet.');
+}
+async function refreshRgb() {
+  const response = await fetch('/api/rgb', {credentials:'same-origin', cache:'no-store'});
+  if (!response.ok) return;
+  const data = await response.json();
+  rgbPanel.hidden = false;
+  if (!document.getElementById('rgb-form').contains(document.activeElement)) {
+    document.getElementById('rgb-off').checked = data.off;
+    rgbBrightness.value = data.brightness;
+    document.getElementById('rgb-brightness-value').textContent = `${data.brightness}%`;
+  }
+}
+document.getElementById('rgb-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const feedback = document.getElementById('rgb-result');
+  try {
+    const response = await fetch('/api/rgb', {method:'PUT', credentials:'same-origin',
+      headers:{'X-CSRF-Token':csrf,'Content-Type':'text/plain'},
+      body:`${document.getElementById('rgb-off').checked ? 1 : 0},${rgbBrightness.value}`});
+    feedback.textContent = response.ok ? 'Light settings saved.' : `Light settings failed (${response.status}): ${await response.text()}`;
+    await refreshRgb();
+  } catch (_) { feedback.textContent = 'Light settings connection failed.'; }
+});
+document.getElementById('rgb-identify').addEventListener('click', async () => {
+  const feedback = document.getElementById('rgb-result');
+  try {
+    const response = await fetch('/api/rgb/identify', {method:'POST', credentials:'same-origin',
+      headers:{'X-CSRF-Token':csrf}});
+    feedback.textContent = response.ok ? 'Identification started for 10 seconds.' : `Identify failed (${response.status}): ${await response.text()}`;
+  } catch (_) { feedback.textContent = 'Identify connection failed.'; }
+});
+async function refreshPlayback() {
+  const response = await fetch('/api/playback', {credentials:'same-origin', cache:'no-store'});
+  if (!response.ok) return;
+  const data = await response.json();
+  playbackPanel.hidden = false;
+  const codec = ['none','PCM','FLAC','OGG','Opus'][data.codec] || 'unknown';
+  document.getElementById('playback-status').textContent =
+    `Snapserver: ${data.connected ? 'connected' : 'disconnected'}; ${codec} ${data.rate} Hz/${data.bits} bit/${data.channels} ch. ` +
+    `Server ${data.serverMuted ? 'muted' : 'unmuted'} at ${data.serverVolume}%. ` +
+    `Effective ${data.effectiveMuted ? 'muted' : 'unmuted'} at ${(data.effectiveGainBps / 100).toFixed(2)}%. ` +
+    `Queue ${data.queuedFrames} frames; transmitted ${data.transmittedFrames} frames. ` +
+    `Player ${data.ready ? 'ready' : 'not ready'}; audio fault ${data.audioFault}.`;
+  if (!document.getElementById('playback-form').contains(document.activeElement)) {
+    playbackEnabled.checked = data.localEnabled;
+    playbackTrim.value = data.localTrim;
+    document.getElementById('playback-trim-value').textContent = `${data.localTrim}%`;
+  }
+}
+document.getElementById('playback-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const feedback = document.getElementById('playback-result');
+  try {
+    const response = await fetch('/api/playback', {method:'PUT', credentials:'same-origin',
+      headers:{'X-CSRF-Token':csrf,'Content-Type':'text/plain'},
+      body:`${playbackEnabled.checked ? 1 : 0},${playbackTrim.value}`});
+    feedback.textContent = response.ok ? 'Local playback controls saved.' : `Playback change failed (${response.status}): ${await response.text()}`;
+    await refreshPlayback();
+  } catch (_) { feedback.textContent = 'Playback connection failed.'; }
+});
+login.addEventListener('submit', async event => {
+  event.preventDefault();
+  const field = document.getElementById('password');
+  const password = new TextEncoder().encode(field.value);
+  field.value = '';
+  try {
+    const response = await fetch('/api/login', {method:'POST', credentials:'same-origin',
+      headers:{'X-CSRF-Token':bootstrap,'Content-Type':'text/plain;charset=UTF-8'}, body:password});
+    const data = response.ok ? await response.json() : null;
+    result.textContent = data ? 'Signed in.' : 'Sign in failed.';
+    if (data) { csrf = data.csrf; sessionStorage.setItem('csrf', csrf); await refresh(); await loadFeedUrl(); }
+  } catch (_) { result.textContent = 'Connection failed.'; }
+});
+async function feedAction(path, method = 'POST', body) {
+  try {
+    const response = await fetch(path, {method, credentials:'same-origin',
+      headers:{'X-CSRF-Token':csrf, ...(body === undefined ? {} : {'Content-Type':'text/plain'})}, body});
+    result.textContent = response.ok ? 'Feed action accepted.' : `Feed action failed (${response.status}): ${await response.text()}`;
+    await refresh();
+  } catch (_) { result.textContent = 'Feed connection failed.'; }
+}
+document.getElementById('feed-save').addEventListener('click', () =>
+  feedAction('/api/update/feed', 'PUT', document.getElementById('feed-url').value));
+document.getElementById('feed-clear').addEventListener('click', async () => {
+  await feedAction('/api/update/feed', 'PUT', '');
+  await loadFeedUrl();
+});
+document.getElementById('feed-check').addEventListener('click', () => feedAction('/api/update/check'));
+document.getElementById('feed-install').addEventListener('click', () => feedAction('/api/update/install'));
+document.getElementById('feed-cancel').addEventListener('click', () => feedAction('/api/update/cancel'));
+loadFeedUrl().catch(() => {});
+image.addEventListener('change', async () => {
+  confirmed = false; fileHash = ''; candidateVersion = '';
+  confirmButton.hidden = true; uploadButton.disabled = true;
+  const file = image.files[0];
+  if (!file) return;
+  if (!file.size || file.size > 1728 * 1024) { result.textContent = 'Choose an app image of at most 1,728 KiB.'; return; }
+  const header = new Uint8Array(await file.slice(0, 128).arrayBuffer());
+  candidateVersion = header.length >= 112 ? ascii(header.slice(48, 80)) : '';
+  const project = header.length >= 112 ? ascii(header.slice(80, 112)) : '';
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+  fileHash = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');
+  document.getElementById('candidate').textContent = `Unverified file metadata: ${project || 'unknown project'}, ${candidateVersion || 'unknown version'}, ${file.size} bytes. SHA-256: ${fileHash}. The device verifies the signed image before installing.`;
+  const older = sequence(candidateVersion) && sequence(currentVersion) && sequence(candidateVersion) < sequence(currentVersion);
+  confirmButton.hidden = !older;
+  uploadButton.disabled = !!older;
+  result.textContent = older ? 'This image has an older release sequence. Confirm this exact file before upload.' : 'File ready for signed-image verification.';
+});
+confirmButton.addEventListener('click', async () => {
+  if (!fileHash || !window.confirm(`Install an older signed release? Confirm the exact file SHA-256: ${fileHash}`)) return;
+  try {
+    const response = await fetch('/api/update/confirm', {method:'POST', credentials:'same-origin',
+      headers:{'X-CSRF-Token':csrf,'Content-Type':'text/plain'}, body:fileHash});
+    confirmed = response.ok;
+    uploadButton.disabled = !confirmed;
+    result.textContent = confirmed ? 'Downgrade confirmed for this file and session. Upload within one minute.' : 'Downgrade confirmation failed.';
+  } catch (_) { result.textContent = 'Downgrade confirmation failed.'; }
+});
+uploadButton.addEventListener('click', () => {
+  const file = image.files[0];
+  if (!file || !fileHash || (sequence(candidateVersion) && sequence(currentVersion) && sequence(candidateVersion) < sequence(currentVersion) && !confirmed)) return;
+  uploadButton.disabled = true;
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/update/upload');
+  xhr.withCredentials = true;
+  xhr.setRequestHeader('X-CSRF-Token', csrf);
+  xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.upload.onprogress = event => {
+    if (event.lengthComputable) document.getElementById('progress').value = Math.round(100 * event.loaded / event.total);
+  };
+  xhr.onload = () => {
+    result.textContent = xhr.status === 200 ? 'Signed image accepted. Device is rebooting.' : `Update failed (${xhr.status}): ${xhr.responseText}`;
+    if (xhr.status !== 200) uploadButton.disabled = false;
+    refresh().catch(() => {});
+  };
+  xhr.onerror = xhr.onabort = () => { result.textContent = 'Upload interrupted. The current image remains selected.'; uploadButton.disabled = false; };
+  xhr.send(file);
+});
+refresh().catch(() => {});
+setInterval(() => { if (!refreshTask) refresh().catch(() => {}); }, 2000);
+</script>
 </body>
 </html>

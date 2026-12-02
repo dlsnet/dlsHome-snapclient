@@ -1,4 +1,9 @@
 #include "buffer.h"
+#include <string.h>
+
+static int buffer_insufficient(size_t size, size_t index, size_t count) {
+  return index > size || count > size - index;
+}
 
 void buffer_read_init(read_buffer_t *buffer, const char *data, size_t size) {
   buffer->buffer = data;
@@ -13,47 +18,41 @@ void buffer_write_init(write_buffer_t *buffer, char *data, size_t size) {
 }
 
 int buffer_read_buffer(read_buffer_t *buffer, char *data, size_t size) {
-  int i;
-
-  if (buffer->size - buffer->index < size) {
+  if (buffer_insufficient(buffer->size, buffer->index, size)) {
     return 1;
   }
-
-  for (i = 0; i < size; i++) {
-    data[i] = buffer->buffer[buffer->index++];
+  if (size) {
+    memcpy(data, buffer->buffer + buffer->index, size);
   }
-
+  buffer->index += size;
   return 0;
 }
 
 int buffer_write_buffer(write_buffer_t *buffer, const char *data, size_t size) {
-  int i;
-
-  if (buffer->size - buffer->index < size) {
+  if (buffer_insufficient(buffer->size, buffer->index, size)) {
     return 1;
   }
-
-  for (i = 0; i < size; i++) {
-    buffer->buffer[buffer->index++] = data[i];
+  if (size) {
+    memcpy(buffer->buffer + buffer->index, data, size);
   }
-
+  buffer->index += size;
   return 0;
 }
 
 int buffer_read_uint32(read_buffer_t *buffer, uint32_t *data) {
-  if (buffer->size - buffer->index < sizeof(uint32_t)) {
+  if (buffer_insufficient(buffer->size, buffer->index, sizeof(uint32_t))) {
     return 1;
   }
 
-  *data = buffer->buffer[buffer->index++] & 0xff;
-  *data |= (buffer->buffer[buffer->index++] & 0xff) << 8;
-  *data |= (buffer->buffer[buffer->index++] & 0xff) << 16;
-  *data |= (buffer->buffer[buffer->index++] & 0xff) << 24;
+  *data = (uint32_t)(uint8_t)buffer->buffer[buffer->index++];
+  *data |= (uint32_t)(uint8_t)buffer->buffer[buffer->index++] << 8;
+  *data |= (uint32_t)(uint8_t)buffer->buffer[buffer->index++] << 16;
+  *data |= (uint32_t)(uint8_t)buffer->buffer[buffer->index++] << 24;
   return 0;
 }
 
 int buffer_write_uint32(write_buffer_t *buffer, uint32_t data) {
-  if (buffer->size - buffer->index < sizeof(uint32_t)) {
+  if (buffer_insufficient(buffer->size, buffer->index, sizeof(uint32_t))) {
     return 1;
   }
 
@@ -65,7 +64,7 @@ int buffer_write_uint32(write_buffer_t *buffer, uint32_t data) {
 }
 
 int buffer_read_uint16(read_buffer_t *buffer, uint16_t *data) {
-  if (buffer->size - buffer->index < sizeof(uint16_t)) {
+  if (buffer_insufficient(buffer->size, buffer->index, sizeof(uint16_t))) {
     return 1;
   }
 
@@ -75,7 +74,7 @@ int buffer_read_uint16(read_buffer_t *buffer, uint16_t *data) {
 }
 
 int buffer_write_uint16(write_buffer_t *buffer, uint16_t data) {
-  if (buffer->size - buffer->index < sizeof(uint16_t)) {
+  if (buffer_insufficient(buffer->size, buffer->index, sizeof(uint16_t))) {
     return 1;
   }
 
@@ -85,7 +84,7 @@ int buffer_write_uint16(write_buffer_t *buffer, uint16_t data) {
 }
 
 int buffer_read_uint8(read_buffer_t *buffer, uint8_t *data) {
-  if (buffer->size - buffer->index < sizeof(uint8_t)) {
+  if (buffer_insufficient(buffer->size, buffer->index, sizeof(uint8_t))) {
     return 1;
   }
 
@@ -94,7 +93,7 @@ int buffer_read_uint8(read_buffer_t *buffer, uint8_t *data) {
 }
 
 int buffer_write_uint8(write_buffer_t *buffer, uint8_t data) {
-  if (buffer->size - buffer->index < sizeof(uint8_t)) {
+  if (buffer_insufficient(buffer->size, buffer->index, sizeof(uint8_t))) {
     return 1;
   }
 
@@ -103,63 +102,46 @@ int buffer_write_uint8(write_buffer_t *buffer, uint8_t data) {
 }
 
 int buffer_read_int32(read_buffer_t *buffer, int32_t *data) {
-  if (buffer->size - buffer->index < sizeof(int32_t)) {
+  uint32_t value;
+  if (buffer_read_uint32(buffer, &value)) {
     return 1;
   }
-
-  *data = buffer->buffer[buffer->index++] & 0xff;
-  *data |= (buffer->buffer[buffer->index++] & 0xff) << 8;
-  *data |= (buffer->buffer[buffer->index++] & 0xff) << 16;
-  *data |= (buffer->buffer[buffer->index++] & 0xff) << 24;
+  memcpy(data, &value, sizeof(value));
   return 0;
 }
 
 int buffer_write_int32(write_buffer_t *buffer, int32_t data) {
-  if (buffer->size - buffer->index < sizeof(int32_t)) {
-    return 1;
-  }
-
-  buffer->buffer[buffer->index++] = data & 0xff;
-  buffer->buffer[buffer->index++] = (data >> 8) & 0xff;
-  buffer->buffer[buffer->index++] = (data >> 16) & 0xff;
-  buffer->buffer[buffer->index++] = (data >> 24) & 0xff;
-  return 0;
+  uint32_t value;
+  memcpy(&value, &data, sizeof(value));
+  return buffer_write_uint32(buffer, value);
 }
 
 int buffer_read_int16(read_buffer_t *buffer, int16_t *data) {
-  if (buffer->size - buffer->index < sizeof(int16_t)) {
+  uint16_t value;
+  if (buffer_read_uint16(buffer, &value)) {
     return 1;
   }
-
-  *data = buffer->buffer[buffer->index++] & 0xff;
-  *data |= (buffer->buffer[buffer->index++] & 0xff) << 8;
+  memcpy(data, &value, sizeof(value));
   return 0;
 }
 
 int buffer_write_int16(write_buffer_t *buffer, int16_t data) {
-  if (buffer->size - buffer->index < sizeof(int16_t)) {
-    return 1;
-  }
-
-  buffer->buffer[buffer->index++] = data & 0xff;
-  buffer->buffer[buffer->index++] = (data >> 8) & 0xff;
-  return 0;
+  uint16_t value;
+  memcpy(&value, &data, sizeof(value));
+  return buffer_write_uint16(buffer, value);
 }
 
 int buffer_read_int8(read_buffer_t *buffer, int8_t *data) {
-  if (buffer->size - buffer->index < sizeof(int8_t)) {
+  uint8_t value;
+  if (buffer_read_uint8(buffer, &value)) {
     return 1;
   }
-
-  *data = buffer->buffer[buffer->index++] & 0xff;
+  memcpy(data, &value, sizeof(value));
   return 0;
 }
 
 int buffer_write_int8(write_buffer_t *buffer, int8_t data) {
-  if (buffer->size - buffer->index < sizeof(int8_t)) {
-    return 1;
-  }
-
-  buffer->buffer[buffer->index++] = data & 0xff;
-  return 0;
+  uint8_t value;
+  memcpy(&value, &data, sizeof(value));
+  return buffer_write_uint8(buffer, value);
 }

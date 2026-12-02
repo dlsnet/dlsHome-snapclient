@@ -9,6 +9,7 @@
 #define COMPONENTS_IMPROV_WIFI_INCLUDE_IMPROVWIFI_H_
 
 #include <stdint.h>
+#include <stddef.h>
 
 #include "ImprovTypes.h"
 
@@ -63,7 +64,6 @@ class ImprovWiFi {
                          const std::string &to);
 
   // improv SDK
-  bool parseImprovSerial(size_t position, uint8_t byte, const uint8_t *buffer);
   ImprovTypes::ImprovCommand parseImprovData(const std::vector<uint8_t> &data,
                                              bool check_checksum = true);
   ImprovTypes::ImprovCommand parseImprovData(const uint8_t *data, size_t length,
@@ -112,7 +112,8 @@ class ImprovWiFi {
   /**
    * Callback function to customize the wifi connection if you needed. Optional.
    */
-  typedef bool(CustomConnectWiFi)(const char *ssid, const char *password);
+  typedef bool(CustomConnectWiFi)(const char *ssid, size_t ssid_length,
+                                  const char *password, size_t password_length);
 
   typedef void(CustomScanWiFi)(unsigned char *scanResponse, int bufLen,
                                uint16_t *count);
@@ -131,6 +132,8 @@ class ImprovWiFi {
    *
    */
   void handleSerial(const uint8_t *data, size_t length);
+  void resetSerial();
+  bool serialBusy() const { return _position != 0; }
 
   /**
    * Set details of your device.

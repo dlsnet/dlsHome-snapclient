@@ -1,3 +1,3 @@
 idf_component_register(SRCS "net_functions.c"
                        INCLUDE_DIRS "include"
-                       REQUIRES mdns wifi_interface driver)
+                       REQUIRES mdns wifi_interface esp_driver_gpio esp_netif)

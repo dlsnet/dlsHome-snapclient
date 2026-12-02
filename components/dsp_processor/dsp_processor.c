@@ -30,8 +30,6 @@ static filterParams_t filterParams;
 
 static ptype_t *filter = NULL;
 
-static double dynamic_vol = 1.0;
-
 static bool init = false;
 
 static float *sbuffer0 = NULL;
@@ -203,7 +201,28 @@ static int32_t dsp_processor_gen_filter(ptype_t *filter, uint32_t cnt) {
 /**
  *
  */
-int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
+static int16_t dsp_clip_sample(float sample) {
+  if (sample != sample) return 0;
+  if (sample > INT16_MAX) return INT16_MAX;
+  if (sample < INT16_MIN) return INT16_MIN;
+  return (int16_t)sample;
+}
+
+int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate,
+                         i2s_data_bit_width_t bits) {
+  static bool warned_passthrough = false;
+
+  if (bits != I2S_DATA_BIT_WIDTH_16BIT) {
+    if (!warned_passthrough) {
+      ESP_LOGW(TAG, "Bypassing DSP for %d-bit PCM to preserve bit depth", bits);
+      warned_passthrough = true;
+    }
+
+    return 0;
+  }
+
+  warned_passthrough = false;
+
   int16_t len = chunk_size / 4;
   int16_t valint;
   uint16_t i;
@@ -373,8 +392,7 @@ int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
 
           // channel 0
           for (i = 0; i < max; i++) {
-            sbuffer0[i] = dynamic_vol * /*0.5 **/
-                          ((float)((int16_t)(tmp[i] & 0xFFFF))) / INT16_MAX;
+            sbuffer0[i] = ((float)((int16_t)(tmp[i] & 0xFFFF))) / INT16_MAX;
           }
 
           // BASS
@@ -383,15 +401,14 @@ int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
           BIQUAD(sbufout0, sbuffer0, max, filter[1].coeffs, filter[1].w);
 
           for (i = 0; i < max; i++) {
-            valint = (int16_t)(sbuffer0[i] * INT16_MAX);
+            valint = dsp_clip_sample(sbuffer0[i] * INT16_MAX);
             tmp[i] =
-                (volatile uint32_t)((tmp[i] & 0xFFFF0000) + (uint32_t)valint);
+                (volatile uint32_t)((tmp[i] & 0xFFFF0000) | (uint16_t)valint);
           }
 
           // channel 1
           for (i = 0; i < max; i++) {
-            sbuffer0[i] = dynamic_vol * /*0.5 **/
-                          ((float)((int16_t)((tmp[i] & 0xFFFF0000) >> 16))) /
+            sbuffer0[i] = ((float)((int16_t)((tmp[i] & 0xFFFF0000) >> 16))) /
                           INT16_MAX;
           }
 
@@ -401,9 +418,9 @@ int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
           BIQUAD(sbufout0, sbuffer0, max, filter[3].coeffs, filter[3].w);
 
           for (i = 0; i < max; i++) {
-            valint = (int16_t)(sbuffer0[i] * INT16_MAX);
-            tmp[i] = (volatile uint32_t)((tmp[i] & 0xFFFF) +
-                                         ((uint32_t)valint << 16));
+            valint = dsp_clip_sample(sbuffer0[i] * INT16_MAX);
+            tmp[i] = (volatile uint32_t)((tmp[i] & 0xFFFF) |
+                                         ((uint32_t)(uint16_t)valint << 16));
           }
         }
 
@@ -411,28 +428,6 @@ int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
       }
 
       case dspfStereo: {
-        for (int k = 0; k < len; k += DSP_PROCESSOR_LEN) {
-          volatile uint32_t *tmp = (uint32_t *)(&audio_tmp[k]);
-          uint32_t max = DSP_PROCESSOR_LEN;
-          uint32_t test = len - k;
-
-          if (test < DSP_PROCESSOR_LEN) {
-            max = test;
-          }
-
-          // set volume
-          if (dynamic_vol != 1.0) {
-            for (i = 0; i < max; i++) {
-              tmp[i] =
-                  ((uint32_t)(dynamic_vol *
-                              ((float)((int16_t)((tmp[i] & 0xFFFF0000) >> 16))))
-                   << 16) +
-                  (uint32_t)(dynamic_vol *
-                             ((float)((int16_t)(tmp[i] & 0xFFFF))));
-            }
-          }
-        }
-
         break;
       }
 
@@ -448,27 +443,27 @@ int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
 
           // channel 0
           for (i = 0; i < max; i++) {
-            sbuffer0[i] = dynamic_vol * 0.5 *
+            sbuffer0[i] = 0.5 *
                           ((float)((int16_t)(tmp[i] & 0xFFFF))) / INT16_MAX;
           }
           BIQUAD(sbuffer0, sbufout0, max, filter[0].coeffs, filter[0].w);
 
           for (i = 0; i < max; i++) {
-            valint = (int16_t)(sbufout0[i] * INT16_MAX);
-            tmp[i] = (tmp[i] & 0xFFFF0000) + (uint32_t)valint;
+            valint = dsp_clip_sample(sbufout0[i] * INT16_MAX);
+            tmp[i] = (tmp[i] & 0xFFFF0000) | (uint16_t)valint;
           }
 
           // channel 1
           for (i = 0; i < max; i++) {
-            sbuffer0[i] = dynamic_vol * 0.5 *
+            sbuffer0[i] = 0.5 *
                           ((float)((int16_t)((tmp[i] & 0xFFFF0000) >> 16))) /
                           INT16_MAX;
           }
           BIQUAD(sbuffer0, sbufout0, max, filter[1].coeffs, filter[1].w);
 
           for (i = 0; i < max; i++) {
-            valint = (int16_t)(sbufout0[i] * INT16_MAX);
-            tmp[i] = (tmp[i] & 0xFFFF) + ((uint32_t)valint << 16);
+            valint = dsp_clip_sample(sbufout0[i] * INT16_MAX);
+            tmp[i] = (tmp[i] & 0xFFFF) | ((uint32_t)(uint16_t)valint << 16);
           }
         }
 
@@ -487,20 +482,20 @@ int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
 
           // Process audio ch0 LOW PASS FILTER
           for (i = 0; i < max; i++) {
-            sbuffer0[i] = dynamic_vol * 0.5 *
+            sbuffer0[i] = 0.5 *
                           ((float)((int16_t)(tmp[i] & 0xFFFF))) / INT16_MAX;
           }
           BIQUAD(sbuffer0, sbufout0, max, filter[0].coeffs, filter[0].w);
           BIQUAD(sbufout0, sbuffer0, max, filter[1].coeffs, filter[1].w);
 
           for (i = 0; i < max; i++) {
-            valint = (int16_t)(sbuffer0[i] * INT16_MAX);
-            tmp[i] = (tmp[i] & 0xFFFF0000) + (uint32_t)valint;
+            valint = dsp_clip_sample(sbuffer0[i] * INT16_MAX);
+            tmp[i] = (tmp[i] & 0xFFFF0000) | (uint16_t)valint;
           }
 
           // Process audio ch1 HIGH PASS FILTER
           for (i = 0; i < max; i++) {
-            sbuffer0[i] = dynamic_vol * 0.5 *
+            sbuffer0[i] = 0.5 *
                           ((float)((int16_t)((tmp[i] & 0xFFFF0000) >> 16))) /
                           INT16_MAX;
           }
@@ -508,8 +503,8 @@ int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
           BIQUAD(sbufout0, sbuffer0, max, filter[3].coeffs, filter[3].w);
 
           for (i = 0; i < max; i++) {
-            valint = (int16_t)(sbuffer0[i] * INT16_MAX);
-            tmp[i] = (tmp[i] & 0xFFFF) + ((uint32_t)valint << 16);
+            valint = dsp_clip_sample(sbuffer0[i] * INT16_MAX);
+            tmp[i] = (tmp[i] & 0xFFFF) | ((uint32_t)(uint16_t)valint << 16);
           }
         }
 
@@ -641,13 +636,4 @@ int dsp_processor_worker(char *audio, size_t chunk_size, uint32_t samplerate) {
 //  }
 //}
 
-/**
- *
- */
-void dsp_processor_set_volome(double volume) {
-  if (volume >= 0 && volume <= 1.0) {
-    ESP_LOGI(TAG, "Set volume to %f", volume);
-    dynamic_vol = volume;
-  }
-}
 #endif

@@ -1,0 +1,215 @@
+{
+  "source": {
+    "snapcast_commit": "54a3d86200a52a36ab5cf1d699eee572539db52d",
+    "flac_submodule_commit": "b358381a102a2c1c153ee4cf95dfc04af62faa1a",
+    "sample_pattern": "stereo s16le: left=position%30000, right=-left",
+    "compression_level": 2
+  },
+  "sample_rate": 96000,
+  "channels": 2,
+  "bits": 16,
+  "input_frames_per_call": 1920,
+  "flac_blocksize": 1152,
+  "inputs": [
+    {
+      "call": 0,
+      "source_start": 0,
+      "frames": 1920
+    },
+    {
+      "call": 1,
+      "source_start": 1920,
+      "frames": 1920
+    },
+    {
+      "call": 2,
+      "source_start": 3840,
+      "frames": 1920
+    },
+    {
+      "call": 3,
+      "source_start": 5760,
+      "frames": 1920
+    },
+    {
+      "call": 4,
+      "source_start": 7680,
+      "frames": 1920
+    }
+  ],
+  "wires": [
+    {
+      "call": 0,
+      "source_start": 0,
+      "frames_count": 1152,
+      "timestamp_us": 0,
+      "payload_hex": "fff83ba80037000000198000000080010001821ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe0ccea",
+      "frames": [
+        {
+          "call": 0,
+          "flac_frame": 0,
+          "blocksize": 1152,
+          "byte_offset": 0,
+          "bytes": 166,
+          "source_start": 0,
+          "pcm_sha256": "8870f6f326b02f3896c4c6323da7e21c1f962567a68c673a3afa4bbc241bb556"
+        }
+      ]
+    },
+    {
+      "call": 1,
+      "source_start": 1152,
+      "frames_count": 2304,
+      "timestamp_us": 12000,
+      "payload_hex": "fff83ba80130000000198240024082410241821ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe0e4abfff83ba80239000000198480048084810481821ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe09c68",
+      "frames": [
+        {
+          "call": 1,
+          "flac_frame": 1,
+          "blocksize": 1152,
+          "byte_offset": 0,
+          "bytes": 166,
+          "source_start": 1152,
+          "pcm_sha256": "a7f8a8affab49ba5ff4d2dea490cf305fbc603d21d2ce17f44a34163664c8f7b"
+        },
+        {
+          "call": 1,
+          "flac_frame": 2,
+          "blocksize": 1152,
+          "byte_offset": 166,
+          "bytes": 166,
+          "source_start": 2304,
+          "pcm_sha256": "3af76fc5ddafecf51fc1a03f4e192dda7f3f4a56cc7309034a7a6d68f1f1642c"
+        }
+      ]
+    },
+    {
+      "call": 2,
+      "source_start": 3456,
+      "frames_count": 1152,
+      "timestamp_us": 36000,
+      "payload_hex": "fff83ba8033e0000001986c006c086c106c1821ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe0b429",
+      "frames": [
+        {
+          "call": 2,
+          "flac_frame": 3,
+          "blocksize": 1152,
+          "byte_offset": 0,
+          "bytes": 166,
+          "source_start": 3456,
+          "pcm_sha256": "dd5e59efe25cc04d555fd92913611fd648e381bf717fadfbeb8d69cecfeff2c7"
+        }
+      ]
+    },
+    {
+      "call": 3,
+      "source_start": 4608,
+      "frames_count": 2304,
+      "timestamp_us": 48000,
+      "payload_hex": "fff83ba8042b000000198900090089010901821ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe06deefff83ba8052c000000198b400b408b410b41821ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe045af",
+      "frames": [
+        {
+          "call": 3,
+          "flac_frame": 4,
+          "blocksize": 1152,
+          "byte_offset": 0,
+          "bytes": 166,
+          "source_start": 4608,
+          "pcm_sha256": "92523d653e24ea01d454f5001bb9f12db70a0b6278ea804fe4ba5f8340eb3092"
+        },
+        {
+          "call": 3,
+          "flac_frame": 5,
+          "blocksize": 1152,
+          "byte_offset": 166,
+          "bytes": 166,
+          "source_start": 5760,
+          "pcm_sha256": "2d50520c33148f4a7cdfb8c9ba8b2ab09f32b9436cec5e4a8577b3580c9cea38"
+        }
+      ]
+    },
+    {
+      "call": 4,
+      "source_start": 6912,
+      "frames_count": 2304,
+      "timestamp_us": 72000,
+      "payload_hex": "fff83ba80625000000198d800d808d810d81821ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe03d6cfff83ba80722000000198fc00fc08fc10fc1821ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe1fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe0152d",
+      "frames": [
+        {
+          "call": 4,
+          "flac_frame": 6,
+          "blocksize": 1152,
+          "byte_offset": 0,
+          "bytes": 166,
+          "source_start": 6912,
+          "pcm_sha256": "3584bf246ce9ee66d53b84f0c78016f42db5ecff3f97396a7c36cb189da08a73"
+        },
+        {
+          "call": 4,
+          "flac_frame": 7,
+          "blocksize": 1152,
+          "byte_offset": 166,
+          "bytes": 166,
+          "source_start": 8064,
+          "pcm_sha256": "2cb8ad1e0c1a232a288670b13c9a6575d161d9c3ddc10bcb192ae051f095c56a"
+        }
+      ]
+    }
+  ],
+  "header_hex": "664c61430000002204800480000000000000177002f000000000000000000000000000000000000000000400004e200000007265666572656e6365206c6962464c414320312e332e3320323031393038303402000000100000005449544c453d536e617053747265616d0e00000056455253494f4e3d302e32372e30810004d200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "metadata_types": [
+    0,
+    4,
+    1
+  ],
+  "finish_tail": {
+    "frames_count": 384,
+    "payload_hex": "fff87ba808017f64000000199200120092011201803555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555402035",
+    "source_start": 9216,
+    "frames": [
+      {
+        "call": 5,
+        "flac_frame": 8,
+        "blocksize": 384,
+        "byte_offset": 0,
+        "bytes": 119,
+        "source_start": 9216,
+        "pcm_sha256": "1a278b66cd260fd610c716b8c937e1f7f6278a20223f880c6e12b1b022a63ec9"
+      }
+    ]
+  },
+  "header_callbacks": [
+    {
+      "call": -1,
+      "flac_frame": 0,
+      "blocksize": 0,
+      "byte_offset": 0,
+      "bytes": 4,
+      "source_start": 0
+    },
+    {
+      "call": -1,
+      "flac_frame": 0,
+      "blocksize": 0,
+      "byte_offset": 4,
+      "bytes": 38,
+      "source_start": 0
+    },
+    {
+      "call": -1,
+      "flac_frame": 0,
+      "blocksize": 0,
+      "byte_offset": 42,
+      "bytes": 82,
+      "source_start": 0
+    },
+    {
+      "call": -1,
+      "flac_frame": 0,
+      "blocksize": 0,
+      "byte_offset": 124,
+      "bytes": 1238,
+      "source_start": 0
+    }
+  ]
+}

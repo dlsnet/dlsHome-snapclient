@@ -1,225 +1,244 @@
-# Snapcast client for ESP32
+# Esparagus Snapclient (dlsHome Fork)
 
-### Synchronous Multiroom audio streaming client for [Snapcast](https://github.com/badaix/snapcast) ported to ESP32
+> **This is a fork of [sonocotta/esparagus-snapclient](https://github.com/sonocotta/esparagus-snapclient).**
+>
+> The original project was created and is maintained by [Sonocotta](https://github.com/sonocotta). All credit for the original Esparagus Snapclient design, architecture, and implementation belongs to the original author and contributors. This fork builds on their excellent work and is released under the same [BSD 3-Clause License](LICENSE) as the upstream project.
 
-## Feature list
-- FLAC, OPUS and PCM decoding currently supported
-- Wifi setup from menuconfig or through espressif Android App "SoftAP Prov"
-- Auto connect to snapcast server on network
-- Buffers up to 758ms on Wroom modules (tested with 44100:16:2)
-- Buffers more then enough on Wrover modules
-- Multiroom sync delay controlled from Snapcast server (user has to ensure not to set this too high on the server)
-- DSP / EQ functionality configurable through menuconfig and partly controllable through HTTP server running on ESP client (work in progress)
+## About the Original Project
 
-## Description
-I have continued the work from @badaix, @bridadan and @jorgenkraghjakobsen towards a ESP32 Snapcast
-client. Currently it support basic features like multiroom sync, network
-controlled volume and mute. For now it supports FLAC, OPUS, PCM 16bit
-audio streams with sample rates up to 48Khz maybe more, I didn't test.
+[Esparagus Snapclient](https://github.com/sonocotta/esparagus-snapclient) is a synchronous multiroom audio streaming client for [Snapcast](https://github.com/CarlosDerSeher/snapclient) designed for ESP32-based audio devices, with particular focus on the [Sonocotta Esparagus](https://www.tindie.com/stores/sonocotta/) series of audio boards. The upstream project supports a wide range of hardware including the Esparagus HiFi, Loud, Amped, and Louder boards, Espressif LyraT development boards, and AI-Thinker boards. For the full list of supported hardware and the web installer, see the [upstream repository](https://github.com/sonocotta/esparagus-snapclient).
 
-Please check out the task list and feel free to fill in.
+## Fork Purpose
 
-I dropped the usage of ADF completely but copied stripped down, needed components to this project (using <b>ESP-ADF v2.6</b>).
-This was necessary because ADF was using flac in closed source precompiled library
-which made it impossible to get good results for multiroom syncing.
+This fork targets the **dlsHome** custom DAC board based on the `PCM5102A`, running on an `ESP32-S3` with `16 MB flash` and `PSRAM`. The SonosAmp board with three `TAS5805M` amplifiers is a future target.
 
-### Codebase
+The firmware was substantially reworked around the dlsHome DAC board, with the upstream board presets and installer removed. The revised playback path supports high-resolution 24-bit and 32-bit I²S output at sample rates up to 192 kHz, with improvements to buffering, clock synchronization, and recovery.
 
-The codebase is split into components and build on <b>ESP-IDF v5.1.1</b>. I still
-have some refactoring on the todo list as the concept has started to settle and
-allow for new features can be added in a structured manner. In the code you
-will find parts that are only partly related features and still not on the task
-list. Also there is a lot of code clean up needed.
+## Fork Scope
 
-Components
- - audio-board : taken from ADF, stripped down to strictly necessary parts for playback
- - audio-hal : taken from ADF, stripped down to strictly necessary parts for playback
- - audio-sal : taken from ADF, stripped down to strictly necessary parts for playback
- - custom_board : generic board component to support easy integration of DACs
- - dsp_processor : Audio Processor, low pass filters, effects, etc.
- - esp-dsp : Submodule to the ESP-ADF done by David Douard
- - esp-peripherals : taken from ADF, stripped down to strictly necessary parts for usage with Lyrat v4.3
- - flac : flac audio encoder/decoder full submodule
- - libmedian: Median Filter implementation. Many thanks to @accabog https://github.com/accabog/MedianFilter
- - libbuffer : Generic buffer abstraction
- - lightsnapcast :
-   * snapcast module, port of @bridadan scapcast packages decode library
-   * player module, which is responsible for sync and low level I2S control
- - net_functions :
- - opus : Opus audio coder/decoder full submodule
- - ota_server :
- - protocol :
- - rtprx : Alternative RTP audio client UDP low latency also opus based
- - websocket :
- - websocket_if :
- - wifi_interface : wifi provisoning and init code for wifi module and AP connection
+- Primary hardware target: custom `dlsHome` board with `PCM5102A`
+- Primary MCU target: `ESP32-S3`
+- Memory target: `16 MB flash` with `PSRAM`
+- Supported network modes: `wifi` and `ethernet`
+- Supported build entry point: [`build_pipeline.sh`](build_pipeline.sh)
 
-The snapclient functionanlity are implemented in a task included in main - but
-should be refactored to a component at some point.
+This fork keeps a single codebase. The only intentional build-time switch between the two supported pipelines is the network transport:
 
-I did my own syncing implementation which is different than @jorgenkraghjakobsen's
-approach in the original repository, at least regarding syncing itself. I tried to
-replicate the behaivior of how badaix did it for his original snapclients.
+- `wifi`
+- `ethernet`
 
-The snapclient frontend handles communication with the server and after
-successfull hello hand shake it dispatches packages from the server.
-Normally these packages contain messages in the following order:
+ESP32 does not use Wi-Fi and Ethernet at the same time in this project. The selected pipeline chooses the appropriate configuration overlay at build time.
 
- - SERVER_SETTING : volume, mute state, playback delay etc
- - CODEC_HEADER : Setup client audio codec (FLAC, OPUS, OGG or PCM) bitrate, n
-   channels and bits per sample
- - WIRE_CHUNK : Coded audio data, also I calculate chunk duration here after
-   decoding is done using received CODEC_HEADER parameters
- - TIME : Ping pong time keeping packages to keep track of time diff from server
-   to client
+## What Changed In This Fork
 
-Each WIRE_CHUNK of audio data comes with a timestamp in server time and clients
-can use information from TIME and SERVER_SETTING messages to determine when playback
-has to be started. We handle this using a buffer with a length that compensate for for
-playback-delay, network jitter and DAC to speaker (determined through SERVER_SETTING).
+- Updated the project to compile and run well on `ESP32-S3` hardware with `PSRAM`
+- Added a maintained build flow for both `wifi` and `ethernet`
+- Added USB setup for Wi-Fi and device administration after flashing
+- Added support for the `dlsHome` board's dedicated DAC/AMP power-switch GPIOs
+- Added support for the `dlsHome` board's dedicated dual status LEDs
+- Improved playback behavior and recovery for modern use on the maintained target
+- Improved handling of higher audio sample rates on the maintained hardware path
 
-In this implementation I have separated the sync task to a backend on the other
-end of a freeRTOS queue. Now the front end just needs to pass on the decoded audio
-data to the queue with the server timestamp and chunk size. The backend reads
-timestamps and waits until the audio chunk has the correct playback-delay
-to be written to the DAC amplifer speaker through i2s DMA. When the backend pipeline
-is in sync, any offset get rolled in by micro tuning the APLL on the ESP. No
-sample manipulation needed.
+## Support Status
 
+Supported and maintained:
 
-### Hardware
-You will need an ESP32 or ESP32-S2 and an I2S DAC. We recommend using a Lyrat board. For pinout see the config options.
+- `ESP-IDF v6.1.1`
+- `ESP32-S3`
+- `PCM5102A` custom board flow
+- `wifi` pipeline
+- `ethernet` pipeline
 
-    -   ESP pinout                         MA12070P
-    ------------------------------------------------------
-                              ->            I2S_BCK        Audio Clock 3.072 MHz
-                              ->            I2S_WS         Frame Word Select or L/R
-                              ->            GND            Ground
-                              ->            I2S_DI         Audio data 24bits LSB first
-                              ->            MCLK           Master clk connect to I2S_BCK
-                              ->            I2C_SCL        I2C clock
-                              ->            I2C_SDA        I2C Data
-                              ->            GND            Ground
-                              ->            NENABLE        Amplifier Enable active low
-                              ->            NMUTE          Amplifier Mute active low
+The `TAS5805M` driver remains for SonosAmp development. Its three-amplifier setup, DSP crossovers, and power sequencing are not implemented for that board yet. Do not flash the current firmware to SonosAmp or connect its speakers.
 
+Build from source and flash over USB to try the firmware. The web installer is awaiting replacement firmware.
 
-## Installation
+For DAC playback, the player serializes mute and 0% volume requests, but the `v 1.00 4L` PCB ties the PCM5102A XSMT pin high and leaves the configured GPIO40 mute pin unconnected. Immediate physical mute is therefore unverified and must not be relied on. A nonzero volume change applies when the player next prepares a PCM fragment; audio already prepared or accepted by I2S keeps its prior gain. During progressing playback, the delay is bounded by the configured Snapserver buffer and output queue/DMA drain; its actual duration still needs board measurement. At 100% volume, gain leaves sample values unchanged; lower volume intentionally scales them.
 
-Clone this repo:
-```
-git clone https://github.com/CarlosDerSeher/snapclient
-cd snapclient
+Not supported in this fork:
+
+- Old board-specific build presets from upstream
+- Older compile/flash instructions based on directly calling `idf.py build flash monitor` against the repo root config
+
+## Repository Layout
+
+- [`build_pipeline.sh`](build_pipeline.sh): supported build and flash entry point
+- [`sdkconfig.defaults`](sdkconfig.defaults): tracked base project config
+- [`sdkconfig.overlay.wifi`](sdkconfig.overlay.wifi): Wi-Fi pipeline overlay
+- [`sdkconfig.overlay.ethernet`](sdkconfig.overlay.ethernet): Ethernet pipeline overlay
+
+## Setup
+
+Clone the repository and its submodules:
+
+```bash
+git clone --recursive https://github.com/dlsnet/dlsHome-snapclient.git
+cd dlsHome-snapclient
 ```
 
-Update third party code (opus, flac and esp-dsp):
-```
-git submodule update --init
-```
+If you already cloned without submodules:
 
-### ESP-IDF environnement configuration
-- <b>If you're on Windows :</b> Install [ESP-IDF v5.1.1](https://github.com/espressif/esp-idf/releases/tag/v5.1.1) locally ([More info](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/get-started/windows-setup-update.html)).
-- <b>If you're on Linux :</b> Use the docker image for ESP-IDF by following [docker build](doc/docker_build.md) doc.
-
-<a name="config"></a>
-### Snapcast ESP Configuration
-Configure your platform:
-```
-idf.py menuconfig
-```
-Configure to match your setup
-  - <b>Audio HAL :</b> Choose your audio board
-    - Lyrat (4.3, 4.2)
-    - Lyrat TD (2.2, 2.1) --> not supported yet
-    - Lyrat Mini (1.1)
-    - KORVO DU1906	--> not supported yet
-    - ESP32-S2 Kaluga (1.2)	--> not supported yet
-    - Or a custom board
-  - <b>Custom Audio Board :</b> Configure your DAC and GPIO
-    - DAC Chip :
-      - TI PCM51XX/TAS57XX DAC (PCM51XX are stereo DAC in TSSOP package and TAS57XX are class-D amp in HTSSOP package. Both have i2s input and i2c control)
-      - TI PCM5102A DAC (Very basic stereo DAC WITHOUT i2c control)
-      - Infineon MA120X0 (High power class-D amp in QFN package)
-      - Analog Devices ADAU1961 (Stereo DAC with multiple analog inputs in LFCSP package)
-      - Analog Devices MAX98357 (Very popular basic mono AMP without i2c control)
-    - DAC I2C control interface : Choose GPIO pin of your I2C line and address of the DAC. If your DAC doesn't support I2C (PCM5102A or equivalent), put unused GPIO values.
-    - I2C master interface : GPIO pin of your DAC I2S bus.
-    - DAC interface configuration : Configure specific GPIO for your DAC functionnalities. Use `?` to have more info.
-  - <b>ESP32 DSP processor config :</b>
-    - DSP flow : Choose between Stereo, Bassboost, Bi-amp or Bass/Treble EQ. You can further configure it on the ESP web interface/
-    - Use asm version of Biquad_f32 : Optimized version of the DSP algorithm only for ESP32. Don't work on ESP32-S2
-    - Use software volume : Handle snapcast volume in the ESP. Activate this if your DAC do not provide a volume control (no I2C like PCM5102A or MAX98357)
-  - <b>WiFi Configuration :</b>
-    - WiFi Provisioning : Use the Espressif "ESP SoftAP Prov" APP to configure your wifi network.
-    - SSID : The SSID to connect to or the provisioning SSID.
-    - Password : The password of your WiFi network or the provisioning netword.
-    - Maximum retry: Use 0 for no limit.
-  - <b>Snapclient configuration :</b>
-    - Use mDNS : The client will search on the network for the snapserver automatically. Your network must support mDNS.
-    - Snapserver host : IP or URL of the server if mDNS is disabled or the mDNS resolution fail.
-    - Snapserver port :  Port of your snapserver, default is 1704.
-    - Snapclient name : The name under wich your ESP will appear on the Snapserver.
-    - HTTP Server Setting : The ESP create a basic webpage. You can configure the port to view this page and configure the DSP.
-
-
-### Compile and flash
-```
-idf.py build flash monitor
+```bash
+git submodule update --init --recursive
 ```
 
-### Merge bin to flash at 0x0 with web.esphome.io
+Install ESP-IDF v6.1.1 alongside your existing SDK.
 
-```
-esptool.py --chip esp32  merge_bin -o merged.bin --flash_size 4MB --flash_freq 80m 0x1000 build/bootloader/bootloader.bin 0x8000 build/partition_table/partition-table.bin 0xd000 build/ota_data_initial.bin 0x10000 build/snapclient.bin 0x370000 build/storage.bin
-```
-
-## Test
-Setup a snapcast server on your network
-
-On a linux box:
-
-Clone snapcast build and start the server
-
-    ./snapserver
-
-Pipe some audio to the snapcast server fifo
-
-    mplayer http://ice1.somafm.com/secretagent-128-aac -ao pcm:file=/tmp/snapfifo -af format=s16LE -srate 48000
-
-Test the server config on other knowen platform
-
-    ./snapclient  from the snapcast repo
-
-Android : snapclient from the app play store
-
-## Contribute
-
-You are very welcome to help and provide [Pull
-Requests](https://docs.github.com/en/github/collaborating-with-issues-and-pull-requests/about-pull-requests)
-to the project.
-
-We strongly suggest you activate [pre-commit](https://pre-commit.com) hooks in
-this git repository before starting to hack and make commits.
-
-Assuming you have `pre-commit` installed on your machine (using `pip install
-pre-commit` or, on a debian-like system, `sudo apt install pre-commit`), type:
-
-```
-:~/snapclient$ pre-commit install
-pre-commit installed at .git/hooks/pre-commit
+```bash
+git clone --branch v6.1.1 --depth 1 --recurse-submodules https://github.com/espressif/esp-idf.git "$HOME/esp/esp-idf-v6.1.1"
+"$HOME/esp/esp-idf-v6.1.1/install.sh" esp32s3
 ```
 
-Then on every `git commit`, a few sanity/formatting checks will be performed.
+Typical local environment:
 
+```bash
+export IDF_PATH="$HOME/esp/esp-idf-v6.1.1"
+source "$IDF_PATH/export.sh"
+```
 
-## Task list
-- [ ] put kconfig to better locations in tree
-- [ ] add missing codec's (ogg)
-- [ ] dsp_processor: add equalizer
-- [ ] Control interface for equalizer (component: ui_http_server)
-- [ ] clean and polish code (remove all unused variables etc.)
-- [ ] Improve Documentation
-- [ ] Throw out ADF copied components from project tree and use CmakeLists.txt to pull in necessary files from ADF
+By default, `build_pipeline.sh` uses `$HOME/esp/esp-idf-v6.1.1` and an installed ESP-IDF 6.1 Python environment. Set `IDF_PATH` to use a different v6.1.1 checkout or `IDF_PYTHON_ENV_PATH` to select a particular Python environment.
 
-## Minor task
-- [ ] fill in missing component descriptions in Readme.md
+## Snapserver address
+
+Before building either transport, set `CONFIG_SNAPSERVER_HOST` in `sdkconfig.defaults` to your Snapserver's address or DNS name. The default stream port is 1704.
+
+## Build and Flash
+
+Use [`build_pipeline.sh`](build_pipeline.sh) for all supported builds.
+
+If you run it without arguments, it will prompt for the pipeline:
+
+```bash
+./build_pipeline.sh
+```
+
+Build Wi-Fi firmware:
+
+```bash
+./build_pipeline.sh wifi build
+```
+
+Build Ethernet firmware:
+
+```bash
+./build_pipeline.sh ethernet build
+```
+
+Flash Wi-Fi firmware:
+
+```bash
+./build_pipeline.sh wifi -p /dev/cu.usbmodemXXXX flash
+```
+
+Flash Ethernet firmware:
+
+```bash
+./build_pipeline.sh ethernet -p /dev/cu.usbmodemXXXX flash
+```
+
+The script writes outputs to pipeline-specific build directories:
+
+- `build-wifi/`
+- `build-ethernet/`
+
+Signed builds require committed firmware changes, initialized submodules, and a clean ESP-IDF checkout. Each transport uses detached copies of the firmware and SDK under its own `build-release-*` directory. Keep that directory intact until packaging finishes. Packaging checks the `release-inputs.json` recorded by both builds against the firmware commit, ESP-IDF commit, and dependency lock.
+
+## First-boot setup
+
+Keep the board connected to your computer through its USB Serial/JTAG port after flashing. Allow about 10 seconds for the first boot before connecting to the Wi-Fi setup. The device saves its Wi-Fi settings for subsequent boots.
+
+1. For the Wi-Fi build, open [ESPHome Web](https://web.esphome.io/) in a Web Serial browser such as Chrome or Edge. Choose **Connect**, select the board's serial port, and choose **Connect to Wi-Fi** to enter your network name and password. For the Ethernet build, plug in the W5500 network connection.
+2. Close ESPHome Web or disconnect it from the port. In your ESP-IDF Python environment, run the command below to create the device's administrator password. Use the same serial port you flashed.
+
+```bash
+python tools/commission_device.py /dev/cu.usbmodemXXXX
+```
+
+The setup tool prompts for your password and displays the device's HTTPS certificate fingerprint. To switch networks later, select **Change Wi-Fi** in ESPHome Web.
+
+## Ethernet Notes
+
+The Ethernet overlay selects the DAC board's W5500 transport. The [dlsHome board definition](components/audio_board/include/dlshome_board.h) assigns W5500 reset to GPIO45. SonosAmp uses GPIO17 for W5500 reset and needs its own board definition.
+
+## Audio Notes
+
+This fork currently builds the `PCM5102A` playback path on the `dlsHome` board. The `TAS5805M` source is retained for future SonosAmp support.
+
+Choose the Snapserver buffer for the formats you use. The player accepts stereo at 44.1, 48, 88.2, 96, 176.4, and 192 kHz with 16-, 24-, or 32-bit PCM output when the buffer is above 40 ms and at most 2,000 ms. The buffer must hold one decoded chunk in addition to the 40 ms I²S DMA ring. Opus uses 16-bit output and its decoder's supported rates.
+
+The 3,000 ms AirPlay deployment uses 48 kHz/24-bit stereo. Between 2,001 and 4,000 ms the player accepts only that format, and the nominal chunk length must cover the configured buffer within 256 queue entries. For example, a 3,000 ms buffer with 1,152-frame FLAC blocks fits. Switch Snapserver to 2,000 ms or less before using other formats. The board records `unsupported-stream` in its diagnostics and reports the rejected buffer in milliseconds.
+
+The current SonosAmp schematic names an `ESP32-S3-WROOM-1U-N8R8` module (8 MB flash). The intended deployment module is believed to have 16 MB flash; confirm the assembled module before creating a SonosAmp firmware image.
+
+## dlsHome Board Specifics
+
+This fork contains `dlsHome`-specific support for discrete audio power control and separate idle/playback LEDs.
+
+Audio power-switch GPIOs used by this fork:
+
+- `GPIO17`: DAC power / DAC analog enable
+- `GPIO16`: amplifier power / AMP enable
+
+Status LED GPIOs used by this fork:
+
+- `GPIO2`: idle/status LED on the `dlsHome` board
+- `GPIO5`: playback LED on the `dlsHome` board
+
+On the `dlsHome` board these LEDs are used as:
+
+- Solid red: device is powered on, has found the Snapserver, and is waiting for an audio feed
+- Solid green: device is actively playing an audio feed
+- Flashing red: device failed to find the Snapserver or has a connectivity issue
+
+Snapserver connection failures keep the slow red flash while the client retries with bounded backoff. A decoder or player shutdown timeout can still reboot the board to avoid reusing live resources.
+
+## Acknowledgments
+
+This project is a fork of [sonocotta/esparagus-snapclient](https://github.com/sonocotta/esparagus-snapclient), created by [Sonocotta](https://github.com/sonocotta). The original project provides an excellent ESP32-based Snapcast client with broad hardware support and a web installer. We are grateful for their work in making multiroom audio accessible on ESP32 platforms.
+
+The Snapcast ESP32 client itself is based on the work by [CarlosDerSeher/snapclient](https://github.com/CarlosDerSeher/snapclient).
+
+## Links
+
+- [Original Esparagus Snapclient](https://github.com/sonocotta/esparagus-snapclient) by Sonocotta
+- [Snapcast ESP32 port](https://github.com/CarlosDerSeher/snapclient) by CarlosDerSeher
+- [Sonocotta Hardware](https://www.tindie.com/stores/sonocotta/)
+- [ESP-IDF Documentation](https://docs.espressif.com/projects/esp-idf/)
+
+## License
+
+This project is licensed under the **BSD 3-Clause License**, the same license as the [original upstream project](https://github.com/sonocotta/esparagus-snapclient).
+
+See the [LICENSE](LICENSE) file for the full license text.
+
+```
+BSD 3-Clause License
+
+Copyright (c) 2025, sonocotta
+Copyright (c) 2025-2026, dlsnet (fork modifications)
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```

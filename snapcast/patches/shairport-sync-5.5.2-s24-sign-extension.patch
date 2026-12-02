@@ -1,0 +1,19 @@
+diff --git a/player.c b/player.c
+index bc991dd..f483e39 100644
+--- a/player.c
++++ b/player.c
+@@ -1963,12 +1963,12 @@ static inline void process_sample(int32_t sample, char **outp, sps_format_t form
+     *op++ = byt;
+     byt = (uint8_t)(hyper_sample >> 16);
+     *op++ = byt;
+-    *op++ = 0;
++    *op++ = (uint8_t)(hyper_sample >> 24);
+     result = 4;
+     break;
+   case SPS_FORMAT_S24_BE:
+     hyper_sample >>= (64 - 24);
+-    *op++ = 0;
++    *op++ = (uint8_t)(hyper_sample >> 24);
+     byt = (uint8_t)(hyper_sample >> 16);
+     *op++ = byt;
+     byt = (uint8_t)(hyper_sample >> 8);

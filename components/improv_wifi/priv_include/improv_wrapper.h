@@ -8,6 +8,8 @@
 #ifndef COMPONENTS_IMPROV_WIFI_INCLUDE_IMPROV_WRAPPER_H_
 #define COMPONENTS_IMPROV_WIFI_INCLUDE_IMPROV_WRAPPER_H_
 
+#include <stdbool.h>
+
 #ifdef __cplusplus
 #include "improvWifi.h"
 extern "C" {
@@ -24,6 +26,8 @@ enum ChipFamily_e {
 void improv_wifi_create(void);
 void improv_wifi_destroy(void);
 int improv_wifi_handle_serial(const uint8_t *data, size_t length);
+void improv_wifi_reset_serial(void);
+bool improv_wifi_serial_busy(void);
 void improv_wifi_set_device_info(uint8_t chipFamily, const char *firmwareName,
                                  const char *firmwareVersion,
                                  const char *deviceName, const char *deviceUrl);

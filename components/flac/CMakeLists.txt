@@ -4,13 +4,20 @@
 # 3.9 is needed in 'doc' because of doxygen_add_docs()
 cmake_minimum_required(VERSION 3.5)
 
-file(GLOB srcs "flac/src/libFLAC/*.c")
-list(FILTER srcs EXCLUDE REGEX ".*ogg.*\\.c$")
-list(FILTER srcs EXCLUDE REGEX "windows_unicode_filenames\\.c$")
+set(srcs
+    flac/src/libFLAC/bitmath.c
+    flac/src/libFLAC/bitreader.c
+    flac/src/libFLAC/cpu.c
+    flac/src/libFLAC/crc.c
+    flac/src/libFLAC/fixed.c
+    flac/src/libFLAC/format.c
+    flac/src/libFLAC/lpc.c
+    flac/src/libFLAC/md5.c
+    flac/src/libFLAC/memory.c
+    flac/src/libFLAC/stream_decoder.c)
 
-#project(FLAC VERSION 1.3.3) # HOMEPAGE_URL "https://www.xiph.org/flac/")
-set(VERSION "1.3.3")
-set(PACKAGE_VERSION "1.3.3")
+set(VERSION "1.5.0")
+set(PACKAGE_VERSION "1.5.0")
 
 idf_component_register(SRCS "${srcs}"
                        INCLUDE_DIRS .
@@ -21,6 +28,7 @@ idf_component_register(SRCS "${srcs}"
 #set_source_files_properties(opus/silk/quant_LTP_gains.c PROPERTIES COMPILE_FLAGS -Wno-maybe-uninitialized)
 #target_compile_definitions(${COMPONENT_TARGET} PRIVATE "-DHAVE_CONFIG_H")
 
-set_source_files_properties(flac/src/libFLAC/bitwriter.c PROPERTIES COMPILE_FLAGS -Wno-error=format)
 set_source_files_properties(flac/src/libFLAC/bitreader.c PROPERTIES COMPILE_FLAGS -Wno-error=format)
+# Bundled FLAC uses int* for 32-bit sample storage; keep GCC 15 from assuming distinct aliases.
+set_source_files_properties(flac/src/libFLAC/stream_decoder.c PROPERTIES COMPILE_FLAGS "-Wno-error=incompatible-pointer-types -fno-strict-aliasing")
 target_compile_definitions(${COMPONENT_TARGET} PRIVATE "-DHAVE_CONFIG_H")

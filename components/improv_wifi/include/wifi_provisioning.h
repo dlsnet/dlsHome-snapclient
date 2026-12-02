@@ -14,6 +14,7 @@ extern "C" {
 
 void improv_init(void);
 void improv_deinit(void);
+void usb_management_start(void);
 
 #ifdef __cplusplus
 }

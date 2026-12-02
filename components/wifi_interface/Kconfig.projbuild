@@ -1,23 +1,26 @@
 menu "Wifi Configuration"
     config ENABLE_WIFI_PROVISIONING
-        bool "enable WiFi provisioning"
-        default n
-        help
-            Enable WiFi provisioning through improv WiFi (https://github.com/improv-wifi), try it using https://web.esphome.io/
+        bool
+        default y
 
-    config WIFI_SSID
-        string "WiFi SSID"
-        default "myssid"
-        depends on !ENABLE_WIFI_PROVISIONING
+    choice IMPROV_SERIAL_TRANSPORT
+        prompt "Improv serial transport"
+        depends on ENABLE_WIFI_PROVISIONING
+        default IMPROV_USB_SERIAL_JTAG
         help
-            SSID (network name) for the example to connect to.
+            Select the physical serial port used for Improv requests and replies.
+            Disable primary and secondary console output so it cannot corrupt replies.
 
-    config WIFI_PASSWORD
-        string "WiFi Password"
-        default "mypassword"
-        depends on !ENABLE_WIFI_PROVISIONING
-        help
-            WiFi password (WPA or WPA2) for the example to use.
+        config IMPROV_USB_SERIAL_JTAG
+            bool "ESP32-S3 USB Serial/JTAG connector"
+            depends on SOC_USB_SERIAL_JTAG_SUPPORTED
+
+        config IMPROV_UART0_ADAPTER
+            bool "External UART0 adapter"
+            help
+                Requires an external 115200-baud USB-UART adapter wired to
+                ESP32-S3 GPIO43 TX and GPIO44 RX.
+    endchoice
 
     config WIFI_MAXIMUM_RETRY
         int "Maximum connection retry"

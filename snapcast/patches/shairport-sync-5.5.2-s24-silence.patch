@@ -1,0 +1,16 @@
+--- a/common.c
++++ b/common.c
+@@ -2099,11 +2099,11 @@
+         *op++ = (uint8_t)(hyper_sample >> (64 - 24));      // 24 bits, ls byte
+         *op++ = (uint8_t)(hyper_sample >> (64 - 24 + 8));  // 24 bits, middle byte
+         *op++ = (uint8_t)(hyper_sample >> (64 - 24 + 16)); // 24 bits, ms byte
+-        *op = 0;
++        *op = (hyper_sample < 0) ? 0xff : 0; // sign extension
+         sample_length = 4;
+         break;
+       case SPS_FORMAT_S24_BE:
+-        *op++ = 0;
++        *op++ = (hyper_sample < 0) ? 0xff : 0; // sign extension
+         *op++ = (uint8_t)(hyper_sample >> (64 - 24 + 16)); // 24 bits, ms byte
+         *op++ = (uint8_t)(hyper_sample >> (64 - 24 + 8));  // 24 bits, middle byte
+         *op = (uint8_t)(hyper_sample >> (64 - 24));        // 24 bits, ls byte

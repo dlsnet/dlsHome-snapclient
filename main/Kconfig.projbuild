@@ -1,23 +1,23 @@
 menu "Snapclient Configuration"
     config SNAPSERVER_USE_MDNS
         bool "Use mDNS"
-        default true
+        default y
         help
             Use mDNS to look for the snapserver to connect to on the local network.
 
     config SNAPSERVER_HOST
-        string "Snapserver host"
-        default "192.168.1.158"
-        depends on !SNAPSERVER_USE_MDNS
+        string "Snapserver host/fallback host"
+        default "snapserver.local"
         help
-            Host (ip or name) of snapserver to connect to if mDNS is disabled or the mDNS resolution fails.
+            Host (IP or name) of snapserver to connect to when mDNS is disabled,
+            or as a fallback if mDNS service discovery fails.
 
     config SNAPSERVER_PORT
-        int "Snapserver port"
+        int "Snapserver port/fallback port"
         default 1704
-        depends on !SNAPSERVER_USE_MDNS
         help
-            Port of the snapserver to connect to.
+            Port of the snapserver to connect to when mDNS is disabled,
+            or as a fallback if mDNS service discovery fails.
 
     config SNAPCLIENT_NAME
         string "snapclient name"
@@ -35,7 +35,7 @@ menu "Snapclient Configuration"
 
 	config USE_SAMPLE_INSERTION
         bool "Use sample insertion"
-        default true
+        default y
         help
             There are two syncronization implementations.
 
@@ -45,3 +45,6 @@ menu "Snapclient Configuration"
             Both approaches have similar performance keeping clients in sync <= 500µs
 
 endmenu
+config RELEASE_TELEMETRY
+    bool "Release telemetry on the Improv USB port or UART0 TX"
+    default n

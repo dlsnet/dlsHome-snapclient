@@ -16,9 +16,6 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 
-/* Logging tag */
-static const char *TAG = "libSNAPCAST";
-
 int base_message_serialize(base_message_t *msg, char *data, uint32_t size) {
   write_buffer_t buffer;
   int result = 0;
@@ -51,7 +48,9 @@ int base_message_deserialize(base_message_t *msg, const char *data,
   result |= buffer_read_int32(&buffer, &(msg->sent.usec));
   result |= buffer_read_int32(&buffer, &(msg->received.sec));
   result |= buffer_read_int32(&buffer, &(msg->received.usec));
-  result |= buffer_read_uint32(&buffer, &(msg->size));
+  uint32_t payload_size_u32 = 0;
+  result |= buffer_read_uint32(&buffer, &payload_size_u32);
+  msg->size = (size_t)payload_size_u32;
 
   return result;
 }
@@ -172,43 +171,40 @@ char *hello_message_serialize(hello_message_t *msg, size_t *size) {
 
 int server_settings_message_deserialize(server_settings_message_t *msg,
                                         const char *json_str) {
-  int status = 1;
-  cJSON *value = NULL;
-  cJSON *json = cJSON_Parse(json_str);
-  if (!json) {
-    const char *error_ptr = cJSON_GetErrorPtr();
-    if (error_ptr) {
-      ESP_LOGE(TAG, "Error before: %s", error_ptr);
-      goto end;
-    }
+  if (!msg || !json_str) return 1;
+  cJSON *json = cJSON_ParseWithOpts(json_str, NULL, 1);
+  if (!cJSON_IsObject(json)) {
+    cJSON_Delete(json);
+    return 1;
   }
-
-  if (msg == NULL) {
-    status = 2;
-    goto end;
-  }
-
-  value = cJSON_GetObjectItemCaseSensitive(json, "bufferMs");
-  if (cJSON_IsNumber(value)) {
-    msg->buffer_ms = value->valueint;
-  }
+  server_settings_message_t parsed = {0};
+  cJSON *value = cJSON_GetObjectItemCaseSensitive(json, "bufferMs");
+  if (!cJSON_IsNumber(value) || value->valuedouble < 100 ||
+      value->valuedouble > 10000 ||
+      value->valuedouble != (double)value->valueint) goto invalid;
+  parsed.buffer_ms = value->valueint;
 
   value = cJSON_GetObjectItemCaseSensitive(json, "latency");
-  if (cJSON_IsNumber(value)) {
-    msg->latency = value->valueint;
-  }
+  if (!cJSON_IsNumber(value) || value->valuedouble < -10000 ||
+      value->valuedouble > 10000 ||
+      value->valuedouble != (double)value->valueint) goto invalid;
+  parsed.latency = value->valueint;
 
   value = cJSON_GetObjectItemCaseSensitive(json, "volume");
-  if (cJSON_IsNumber(value)) {
-    msg->volume = value->valueint;
-  }
+  if (!cJSON_IsNumber(value) || value->valuedouble < 0 ||
+      value->valuedouble > 100 ||
+      value->valuedouble != (double)value->valueint) goto invalid;
+  parsed.volume = value->valueint;
 
   value = cJSON_GetObjectItemCaseSensitive(json, "muted");
-  msg->muted = cJSON_IsTrue(value);
-  status = 0;
-end:
+  if (!cJSON_IsBool(value)) goto invalid;
+  parsed.muted = cJSON_IsTrue(value);
+  *msg = parsed;
   cJSON_Delete(json);
-  return status;
+  return 0;
+invalid:
+  cJSON_Delete(json);
+  return 1;
 }
 
 int codec_header_message_deserialize(codec_header_message_t *msg,
@@ -216,6 +212,10 @@ int codec_header_message_deserialize(codec_header_message_t *msg,
   read_buffer_t buffer;
   uint32_t string_size;
   int result = 0;
+
+  if (!msg || !data) {
+    return 1;
+  }
 
   buffer_read_init(&buffer, data, size);
 
@@ -235,15 +235,22 @@ int codec_header_message_deserialize(codec_header_message_t *msg,
   // Make sure the codec is a proper C string by terminating it with a null
   // character
   msg->codec[string_size] = '\0';
-
-  result |= buffer_read_uint32(&buffer, &(msg->size));
+  uint32_t payload_size_u32 = 0;
+  result |= buffer_read_uint32(&buffer, &payload_size_u32);
+  msg->size = (size_t)payload_size_u32;
   if (result) {
     // Can't allocate the proper size string if we didn't read the size, so
     // fail early
     return 1;
   }
-
-  msg->payload = &data[buffer.index];
+  if (buffer.index > size) {
+    return 1;
+  }
+  if (msg->size > (size_t)(size - buffer.index)) {
+    return 1;
+  }
+  // Payload points into the input buffer; it must be treated as read-only.
+  msg->payload = (void *)&data[buffer.index];
 
   return result;
 }
@@ -253,24 +260,31 @@ int wire_chunk_message_deserialize(wire_chunk_message_t *msg, const char *data,
   read_buffer_t buffer;
   int result = 0;
 
+  if (!msg || !data) {
+    return 1;
+  }
+
   buffer_read_init(&buffer, data, size);
 
   result |= buffer_read_int32(&buffer, &(msg->timestamp.sec));
   result |= buffer_read_int32(&buffer, &(msg->timestamp.usec));
-  result |= buffer_read_uint32(&buffer, &(msg->size));
+  uint32_t chunk_size_u32 = 0;
+  result |= buffer_read_uint32(&buffer, &chunk_size_u32);
+  msg->size = (size_t)chunk_size_u32;
 
   // If there's been an error already (especially for the size bit) return
   // early
   if (result) {
     return result;
   }
-
-  msg->payload = &data[buffer.index];
-
-  // Failed to allocate the memory
-  if (!msg->payload) {
-    return 2;
+  if (buffer.index > size) {
+    return 1;
   }
+  if (msg->size > (size_t)(size - buffer.index)) {
+    return 1;
+  }
+  // Payload points into the input buffer; it must be treated as read-only.
+  msg->payload = (void *)&data[buffer.index];
 
   // result |= buffer_read_buffer(&buffer, msg->payload, msg->size);
   return result;

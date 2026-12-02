@@ -3,7 +3,7 @@
 menu "ESP32 DSP processor config"
     config USE_DSP_PROCESSOR
         bool "enable signal processing on audio data"
-        default false
+        default n
         help
             enable audio filtering before queueing it to player component
 
@@ -29,16 +29,9 @@ menu "ESP32 DSP processor config"
 
     config USE_BIQUAD_ASM
         bool "Use optimized asm version of Biquad_f32"
-        default true
+        default n
         depends on USE_DSP_PROCESSOR
         help
             Asm version 2 x speed on ESP32 - not working on ESP32-S2
-
-    config SNAPCLIENT_USE_SOFT_VOL
-        bool "Use software volume"
-        default false
-        depends on USE_DSP_PROCESSOR
-        help
-            Use software volume mixer instead of hardware mixer.
 
 endmenu
