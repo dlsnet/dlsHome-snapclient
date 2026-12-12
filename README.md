@@ -14,6 +14,14 @@ This fork targets the **dlsHome** custom DAC board based on the `PCM5102A`, runn
 
 The firmware was substantially reworked around the dlsHome DAC board, with the upstream board presets and installer removed. The revised playback path supports high-resolution 24-bit and 32-bit I²S output at sample rates up to 192 kHz, with improvements to buffering, clock synchronization, and recovery.
 
+## Hardware
+
+![ESP32 Air Streamer Lite v1.1, KiCad render](docs/images/air-streamer-lite-v1.1.jpg)
+
+The dlsHome DAC board is published as the **ESP32 Air Streamer Lite**: an `ESP32-S3-WROOM-1-N16R8`, a `PCM5102A` DAC, USB-C power, and line out on a 3.5 mm jack, RCA jacks and a JST XH header. A `WIZ850io` Ethernet module is optional.
+
+Order bare PCBs or assembled boards from the [PCBWay project page](https://www.pcbway.com/project/shareproject/ESP32_Air_Streamer_70d8ad75.html). It also has the BOM, connector and GPIO tables, and assembly notes. The picture is a KiCad render of v1.1. The boards running this firmware today are v1.0, and v1.1 replaces their discontinued 24 V buck module.
+
 ## Fork Scope
 
 - Primary hardware target: custom `dlsHome` board with `PCM5102A`
@@ -174,6 +182,8 @@ The current SonosAmp schematic names an `ESP32-S3-WROOM-1U-N8R8` module (8 MB fl
 
 This fork contains `dlsHome`-specific support for discrete audio power control and separate idle/playback LEDs.
 
+![Connector and GPIO map of the ESP32 Air Streamer Lite v1.1](docs/images/air-streamer-lite-v1.1-pinout.png)
+
 Audio power-switch GPIOs used by this fork:
 
 - `GPIO17`: DAC power / DAC analog enable
@@ -200,6 +210,7 @@ The Snapcast ESP32 client itself is based on the work by [CarlosDerSeher/snapcli
 
 ## Links
 
+- [ESP32 Air Streamer board](https://www.pcbway.com/project/shareproject/ESP32_Air_Streamer_70d8ad75.html) on PCBWay
 - [Original Esparagus Snapclient](https://github.com/sonocotta/esparagus-snapclient) by Sonocotta
 - [Snapcast ESP32 port](https://github.com/CarlosDerSeher/snapclient) by CarlosDerSeher
 - [Sonocotta Hardware](https://www.tindie.com/stores/sonocotta/)
